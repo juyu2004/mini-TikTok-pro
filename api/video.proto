@@ -1,0 +1,200 @@
+syntax = "proto3";
+
+package api;
+
+option go_package = "github.com/minitiktok/mini-tiktok-pro/api";
+
+import "google/protobuf/timestamp.proto";
+
+// 视频服务
+service VideoService {
+  // 上传视频
+  rpc UploadVideo(UploadVideoRequest) returns (UploadVideoResponse);
+  
+  // 获取视频信息
+  rpc GetVideo(GetVideoRequest) returns (GetVideoResponse);
+  
+  // 获取视频列表
+  rpc GetVideos(GetVideosRequest) returns (GetVideosResponse);
+  
+  // 更新视频信息
+  rpc UpdateVideo(UpdateVideoRequest) returns (UpdateVideoResponse);
+  
+  // 删除视频
+  rpc DeleteVideo(DeleteVideoRequest) returns (DeleteVideoResponse);
+  
+  // 获取用户视频列表
+  rpc GetUserVideos(GetUserVideosRequest) returns (GetUserVideosResponse);
+  
+  // 获取视频流
+  rpc GetVideoStream(GetVideoStreamRequest) returns (stream GetVideoStreamResponse);
+  
+  // 生成视频封面
+  rpc GenerateThumbnail(GenerateThumbnailRequest) returns (GenerateThumbnailResponse);
+  
+  // 视频转码
+  rpc TranscodeVideo(TranscodeVideoRequest) returns (TranscodeVideoResponse);
+}
+
+// 视频信息
+message Video {
+  int64 id = 1;
+  int64 user_id = 2;
+  string title = 3;
+  string description = 4;
+  string file_path = 5;
+  string thumbnail_path = 6;
+  int32 duration = 7;
+  int64 file_size = 8;
+  string format = 9;
+  int32 width = 10;
+  int32 height = 11;
+  int32 views_count = 12;
+  int32 likes_count = 13;
+  int32 comments_count = 14;
+  int32 shares_count = 15;
+  bool is_public = 16;
+  string status = 17;
+  google.protobuf.Timestamp created_at = 18;
+  google.protobuf.Timestamp updated_at = 19;
+}
+
+// 上传视频请求
+message UploadVideoRequest {
+  int64 user_id = 1;
+  string title = 2;
+  string description = 3;
+  bytes video_data = 4;
+  string filename = 5;
+  string content_type = 6;
+  bool is_public = 7;
+}
+
+// 上传视频响应
+message UploadVideoResponse {
+  bool success = 1;
+  string message = 2;
+  Video video = 3;
+}
+
+// 获取视频请求
+message GetVideoRequest {
+  int64 video_id = 1;
+}
+
+// 获取视频响应
+message GetVideoResponse {
+  bool success = 1;
+  string message = 2;
+  Video video = 3;
+}
+
+// 获取视频列表请求
+message GetVideosRequest {
+  int32 page = 1;
+  int32 size = 2;
+  string keyword = 3;
+  string category = 4;
+  string sort_by = 5;
+  string sort_order = 6;
+}
+
+// 获取视频列表响应
+message GetVideosResponse {
+  bool success = 1;
+  string message = 2;
+  repeated Video videos = 3;
+  int32 total = 4;
+  int32 page = 5;
+  int32 size = 6;
+}
+
+// 更新视频请求
+message UpdateVideoRequest {
+  int64 video_id = 1;
+  int64 user_id = 2;
+  string title = 3;
+  string description = 4;
+  bool is_public = 5;
+}
+
+// 更新视频响应
+message UpdateVideoResponse {
+  bool success = 1;
+  string message = 2;
+  Video video = 3;
+}
+
+// 删除视频请求
+message DeleteVideoRequest {
+  int64 video_id = 1;
+  int64 user_id = 2;
+}
+
+// 删除视频响应
+message DeleteVideoResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// 获取用户视频列表请求
+message GetUserVideosRequest {
+  int64 user_id = 1;
+  int32 page = 2;
+  int32 size = 3;
+}
+
+// 获取用户视频列表响应
+message GetUserVideosResponse {
+  bool success = 1;
+  string message = 2;
+  repeated Video videos = 3;
+  int32 total = 4;
+  int32 page = 5;
+  int32 size = 6;
+}
+
+// 获取视频流请求
+message GetVideoStreamRequest {
+  int64 video_id = 1;
+  int64 start_byte = 2;
+  int64 end_byte = 3;
+}
+
+// 获取视频流响应
+message GetVideoStreamResponse {
+  bytes video_data = 1;
+  int64 start_byte = 2;
+  int64 end_byte = 3;
+  int64 total_size = 4;
+  string content_type = 5;
+}
+
+// 生成视频封面请求
+message GenerateThumbnailRequest {
+  int64 video_id = 1;
+  int32 time_offset = 2;
+}
+
+// 生成视频封面响应
+message GenerateThumbnailResponse {
+  bool success = 1;
+  string message = 2;
+  string thumbnail_path = 3;
+}
+
+// 视频转码请求
+message TranscodeVideoRequest {
+  int64 video_id = 1;
+  string target_format = 2;
+  int32 target_quality = 3;
+}
+
+// 视频转码响应
+message TranscodeVideoResponse {
+  bool success = 1;
+  string message = 2;
+  string transcoded_path = 3;
+  int32 duration = 4;
+  int64 file_size = 5;
+}

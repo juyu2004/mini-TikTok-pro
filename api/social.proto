@@ -1,0 +1,249 @@
+syntax = "proto3";
+
+package api;
+
+option go_package = "github.com/minitiktok/mini-tiktok-pro/api";
+
+import "google/protobuf/timestamp.proto";
+import "api/user.proto";
+
+// 社交服务
+service SocialService {
+  // 关注用户
+  rpc FollowUser(FollowUserRequest) returns (FollowUserResponse);
+  
+  // 取消关注
+  rpc UnfollowUser(UnfollowUserRequest) returns (UnfollowUserResponse);
+  
+  // 获取关注列表
+  rpc GetFollowing(GetFollowingRequest) returns (GetFollowingResponse);
+  
+  // 获取粉丝列表
+  rpc GetFollowers(GetFollowersRequest) returns (GetFollowersResponse);
+  
+  // 点赞视频
+  rpc LikeVideo(LikeVideoRequest) returns (LikeVideoResponse);
+  
+  // 取消点赞
+  rpc UnlikeVideo(UnlikeVideoRequest) returns (UnlikeVideoResponse);
+  
+  // 获取视频点赞列表
+  rpc GetVideoLikes(GetVideoLikesRequest) returns (GetVideoLikesResponse);
+  
+  // 添加评论
+  rpc AddComment(AddCommentRequest) returns (AddCommentResponse);
+  
+  // 删除评论
+  rpc DeleteComment(DeleteCommentRequest) returns (DeleteCommentResponse);
+  
+  // 获取视频评论
+  rpc GetVideoComments(GetVideoCommentsRequest) returns (GetVideoCommentsResponse);
+  
+  // 获取用户评论
+  rpc GetUserComments(GetUserCommentsRequest) returns (GetUserCommentsResponse);
+  
+  // 分享视频
+  rpc ShareVideo(ShareVideoRequest) returns (ShareVideoResponse);
+  
+  // 获取视频分享统计
+  rpc GetVideoShareStats(GetVideoShareStatsRequest) returns (GetVideoShareStatsResponse);
+}
+
+// 关注用户请求
+message FollowUserRequest {
+  int64 follower_id = 1;  // 关注者ID
+  int64 following_id = 2; // 被关注者ID
+}
+
+// 关注用户响应
+message FollowUserResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// 取消关注请求
+message UnfollowUserRequest {
+  int64 follower_id = 1;  // 关注者ID
+  int64 following_id = 2; // 被关注者ID
+}
+
+// 取消关注响应
+message UnfollowUserResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// 获取关注列表请求
+message GetFollowingRequest {
+  int64 user_id = 1;
+  int32 page = 2;
+  int32 size = 3;
+}
+
+// 获取关注列表响应
+message GetFollowingResponse {
+  bool success = 1;
+  string message = 2;
+  repeated User users = 3;
+  int32 total = 4;
+}
+
+// 获取粉丝列表请求
+message GetFollowersRequest {
+  int64 user_id = 1;
+  int32 page = 2;
+  int32 size = 3;
+}
+
+// 获取粉丝列表响应
+message GetFollowersResponse {
+  bool success = 1;
+  string message = 2;
+  repeated User users = 3;
+  int32 total = 4;
+}
+
+// 点赞视频请求
+message LikeVideoRequest {
+  int64 user_id = 1;
+  int64 video_id = 2;
+}
+
+// 点赞视频响应
+message LikeVideoResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// 取消点赞请求
+message UnlikeVideoRequest {
+  int64 user_id = 1;
+  int64 video_id = 2;
+}
+
+// 取消点赞响应
+message UnlikeVideoResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// 获取视频点赞列表请求
+message GetVideoLikesRequest {
+  int64 video_id = 1;
+  int32 page = 2;
+  int32 size = 3;
+}
+
+// 获取视频点赞列表响应
+message GetVideoLikesResponse {
+  bool success = 1;
+  string message = 2;
+  repeated User users = 3;
+  int32 total = 4;
+}
+
+// 添加评论请求
+message AddCommentRequest {
+  int64 user_id = 1;
+  int64 video_id = 2;
+  string content = 3;
+  int64 parent_id = 4; // 父评论ID，用于回复
+}
+
+// 添加评论响应
+message AddCommentResponse {
+  bool success = 1;
+  string message = 2;
+  Comment comment = 3;
+}
+
+// 删除评论请求
+message DeleteCommentRequest {
+  int64 user_id = 1;
+  int64 comment_id = 2;
+}
+
+// 删除评论响应
+message DeleteCommentResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// 获取视频评论请求
+message GetVideoCommentsRequest {
+  int64 video_id = 1;
+  int32 page = 2;
+  int32 size = 3;
+}
+
+// 获取视频评论响应
+message GetVideoCommentsResponse {
+  bool success = 1;
+  string message = 2;
+  repeated Comment comments = 3;
+  int32 total = 4;
+}
+
+// 获取用户评论请求
+message GetUserCommentsRequest {
+  int64 user_id = 1;
+  int32 page = 2;
+  int32 size = 3;
+}
+
+// 获取用户评论响应
+message GetUserCommentsResponse {
+  bool success = 1;
+  string message = 2;
+  repeated Comment comments = 3;
+  int32 total = 4;
+}
+
+// 分享视频请求
+message ShareVideoRequest {
+  int64 user_id = 1;
+  int64 video_id = 2;
+  string platform = 3; // 分享平台
+}
+
+// 分享视频响应
+message ShareVideoResponse {
+  bool success = 1;
+  string message = 2;
+  string share_url = 3;
+}
+
+// 获取视频分享统计请求
+message GetVideoShareStatsRequest {
+  int64 video_id = 1;
+}
+
+// 获取视频分享统计响应
+message GetVideoShareStatsResponse {
+  bool success = 1;
+  string message = 2;
+  int32 total_shares = 3;
+  repeated ShareStats platform_stats = 4;
+}
+
+
+
+// 评论信息
+message Comment {
+  int64 id = 1;
+  int64 user_id = 2;
+  int64 video_id = 3;
+  string content = 4;
+  int64 parent_id = 5;
+  int32 likes_count = 6;
+  int32 replies_count = 7;
+  User user = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+// 分享统计
+message ShareStats {
+  string platform = 1;
+  int32 count = 2;
+}

@@ -1,0 +1,38 @@
+# Go 项目
+/go.sum
+/go.mod
+/vendor/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+
+# 日志文件
+*.log
+gateway.log
+
+# 环境变量
+.env
+.env.local
+.env.*.local
+
+# 编辑器配置
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 构建产物
+/bin/
+/build/
+/dist/
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+
+# 临时文件
+tmp/
+temp/

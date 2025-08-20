@@ -1,0 +1,338 @@
+version: '3.8'
+
+services:
+  # PostgreSQL 数据库
+  postgres:
+    image: postgres:15-alpine
+    container_name: minitiktok-postgres
+    environment:
+      POSTGRES_DB: minitiktok
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    networks:
+      - minitiktok-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis 缓存
+  redis:
+    image: redis:7-alpine
+    container_name: minitiktok-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - minitiktok-network
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # MinIO 对象存储
+  minio:
+    image: minio/minio:latest
+    container_name: minitiktok-minio
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - minitiktok-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:9000/minio/health/live" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # RabbitMQ 消息队列
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: minitiktok-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - minitiktok-network
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "ping" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Consul 服务发现
+  consul:
+    image: consul:1.15
+    container_name: minitiktok-consul
+    ports:
+      - "8500:8500"
+    volumes:
+      - consul_data:/consul/data
+    command: agent -server -bootstrap-expect=1 -ui -client=0.0.0.0
+    networks:
+      - minitiktok-network
+    healthcheck:
+      test: [ "CMD", "consul", "members" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Jaeger 链路追踪
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: minitiktok-jaeger
+    ports:
+      - "16686:16686"
+      - "14268:14268"
+      - "14250:14250"
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    networks:
+      - minitiktok-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:16686/" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Prometheus 监控
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: minitiktok-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./configs/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    networks:
+      - minitiktok-network
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9090/-/healthy" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Grafana 监控面板
+  grafana:
+    image: grafana/grafana:latest
+    container_name: minitiktok-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./configs/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./configs/grafana/datasources:/etc/grafana/provisioning/datasources
+    networks:
+      - minitiktok-network
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -f http://localhost:3000/api/health || exit 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # API Gateway
+  gateway:
+    build:
+      context: .
+      dockerfile: cmd/gateway/Dockerfile
+    container_name: minitiktok-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - ENV=development
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      consul:
+        condition: service_healthy
+    networks:
+      - minitiktok-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8080/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # User Service
+  user-service:
+    build:
+      context: .
+      dockerfile: cmd/user-service/Dockerfile
+    container_name: minitiktok-user-service
+    ports:
+      - "50051:50051"
+    environment:
+      - ENV=development
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - minitiktok-network
+    healthcheck:
+      test: [ "CMD", "grpc_health_probe", "-addr=localhost:50051" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Video Service
+  video-service:
+    build:
+      context: .
+      dockerfile: cmd/video-service/Dockerfile
+    container_name: minitiktok-video-service
+    ports:
+      - "50052:50052"
+    environment:
+      - ENV=development
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - minitiktok-network
+    healthcheck:
+      test: [ "CMD", "grpc_health_probe", "-addr=localhost:50052" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Social Service
+  social-service:
+    build:
+      context: .
+      dockerfile: cmd/social-service/Dockerfile
+    container_name: minitiktok-social-service
+    ports:
+      - "50053:50053"
+    environment:
+      - ENV=development
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - minitiktok-network
+    healthcheck:
+      test: [ "CMD", "grpc_health_probe", "-addr=localhost:50053" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Message Service
+  message-service:
+    build:
+      context: .
+      dockerfile: cmd/message-service/Dockerfile
+    container_name: minitiktok-message-service
+    ports:
+      - "50054:50054"
+    environment:
+      - ENV=development
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - minitiktok-network
+    healthcheck:
+      test: [ "CMD", "grpc_health_probe", "-addr=localhost:50054" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Recommend Service
+  recommend-service:
+    build:
+      context: .
+      dockerfile: cmd/recommend-service/Dockerfile
+    container_name: minitiktok-recommend-service
+    ports:
+      - "50055:50055"
+    environment:
+      - ENV=development
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - minitiktok-network
+    healthcheck:
+      test: [ "CMD", "grpc_health_probe", "-addr=localhost:50055" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Feed Service
+  feed-service:
+    build:
+      context: .
+      dockerfile: cmd/feed-service/Dockerfile
+    container_name: minitiktok-feed-service
+    ports:
+      - "50056:50056"
+    environment:
+      - ENV=development
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - minitiktok-network
+    healthcheck:
+      test: [ "CMD", "grpc_health_probe", "-addr=localhost:50056" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  rabbitmq_data:
+  consul_data:
+  prometheus_data:
+  grafana_data:
+
+
+networks:
+  minitiktok-network:
+    driver: bridge

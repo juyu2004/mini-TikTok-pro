@@ -1,0 +1,104 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  # - "first_rules.yml"
+  # - "second_rules.yml"
+
+scrape_configs:
+  # Prometheus 自身监控
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # API Gateway 监控
+  - job_name: 'minitiktok-gateway'
+    static_configs:
+      - targets: ['gateway:8080']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # 用户服务监控
+  - job_name: 'minitiktok-user-service'
+    static_configs:
+      - targets: ['user-service:50051']
+    scrape_interval: 10s
+
+  # 视频服务监控
+  - job_name: 'minitiktok-video-service'
+    static_configs:
+      - targets: ['video-service:50052']
+    scrape_interval: 10s
+
+  # 社交服务监控
+  - job_name: 'minitiktok-social-service'
+    static_configs:
+      - targets: ['social-service:50053']
+    scrape_interval: 10s
+
+  # 消息服务监控
+  - job_name: 'minitiktok-message-service'
+    static_configs:
+      - targets: ['message-service:50054']
+    scrape_interval: 10s
+
+  # 推荐服务监控
+  - job_name: 'minitiktok-recommend-service'
+    static_configs:
+      - targets: ['recommend-service:50055']
+    scrape_interval: 10s
+
+  # 动态服务监控
+  - job_name: 'minitiktok-feed-service'
+    static_configs:
+      - targets: ['feed-service:50056']
+    scrape_interval: 10s
+
+  # PostgreSQL 监控
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres:5432']
+    scrape_interval: 30s
+
+  # Redis 监控
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis:6379']
+    scrape_interval: 30s
+
+  # RabbitMQ 监控
+  - job_name: 'rabbitmq'
+    static_configs:
+      - targets: ['rabbitmq:15672']
+    scrape_interval: 30s
+
+  # Consul 监控
+  - job_name: 'consul'
+    static_configs:
+      - targets: ['consul:8500']
+    scrape_interval: 30s
+
+  # MinIO 监控
+  - job_name: 'minio'
+    static_configs:
+      - targets: ['minio:9000']
+    scrape_interval: 30s
+
+  # Node Exporter (如果部署在物理机上)
+  # - job_name: 'node-exporter'
+  #   static_configs:
+  #     - targets: ['node-exporter:9100']
+
+  # cAdvisor (容器监控)
+  # - job_name: 'cadvisor'
+  #   static_configs:
+  #     - targets: ['cadvisor:8080']
+
+  # 自定义指标
+  - job_name: 'minitiktok-custom-metrics'
+    static_configs:
+      - targets: ['gateway:8080']
+    metrics_path: '/metrics/custom'
+    scrape_interval: 30s
+    scrape_timeout: 10s
